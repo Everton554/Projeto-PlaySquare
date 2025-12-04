@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos Disponíveis</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+        .top-bar { background:#284294; color:#fff; padding:12px; text-align:center; font-weight:700 }
+        .container { max-width:900px; margin:40px auto; padding:20px; background:#fff; border-radius:8px }
+        .evento-card { border:1px solid #ddd; padding:12px; margin:10px 0; border-radius:6px; transition:transform 0.2s }
+        .evento-card:hover { transform: translateY(-3px); }
+        .evento-card h3 { margin:0 0 6px 0; color:#284294 }
+        .evento-meta { color:#333; font-size:14px }
+        .empty { color:#666 }
+        .inscrever-btn { background:#284294; color:#fff; border:none; padding:8px 14px; border-radius:4px; cursor:pointer; font-weight:600 }
+        .inscrever-btn:hover { background:#1f326d }
+    </style>
+</head>
+<body>
+    <header class="top-bar">🏟️ PlaySquare — Eventos</header>
+    <main class="container">
+        <h2>Eventos Disponíveis</h2>
+        <div id="eventos-list">
+            <p class="empty">Carregando eventos...</p>
+        </div>
+    </main>
+
+    <script>
+        async function carregarEventos() {
+            const container = document.getElementById('eventos-list');
+            try {
+                // Chama a API que criamos no backend
+                const res = await fetch('/api/eventos');
+                if (!res.ok) throw new Error('Resposta não OK');
+                const eventos = await res.json();
+
+                container.innerHTML = '';
+                if (!eventos || eventos.length === 0) {
+                    container.innerHTML = '<p class="empty">Nenhum evento disponível.</p>';
+                    return;
+                }
+
+                eventos.forEach(ev => {
+                    const card = document.createElement('div');
+                    card.className = 'evento-card';
+                    card.innerHTML = `
+                        <h3>${ev.titulo}</h3>
+                        <p class="evento-meta"><strong>Local:</strong> ${ev.local} — ${ev.cidade}</p>
+                        <p class="evento-meta"><strong>Data:</strong> ${new Date(ev.data_evento).toLocaleString()}</p>
+                        <p class="evento-meta"><strong>Descrição:</strong> ${ev.descricao || '—'}</p>
+                        <p class="evento-meta"><strong>Vagas:</strong> ${ev.vagas ?? '—'}</p>
+                        <div style="margin-top:8px;">
+                            <button class="inscrever-btn" onclick="inscrever(${ev.id})">Inscrever-se</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                console.error('Erro ao carregar eventos:', err);
+                container.innerHTML = '<p class="empty">Erro ao carregar eventos. Tente novamente mais tarde.</p>';
+            }
+        }
+
+        async function inscrever(evento_id) {
+            try {
+                const res = await fetch('/inscricoes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario_id: 1, evento_id })
+                });
+                if (res.ok) {
+                    alert('Inscrição realizada com sucesso!');
+                } else {
+                    alert('Erro ao inscrever.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Erro ao inscrever.');
+            }
+        }
+
+        // Inicializa carregando os eventos
+        carregarEventos();
+    </script>
+</body>
+</html>

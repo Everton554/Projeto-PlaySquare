@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/styles.css">
+  <title>Eventos - PlaySquare</title>
+  <style>/* Reset básico */
+body {
+  margin: 0;
+  font-family: 'Inter', Arial, sans-serif;
+  background-color: #f5f5f5;
+  color: #333;
+}
+
+/* Barra superior */
+.top-bar {
+  background-color: #284294;
+  color: #fff;
+  text-align: center;
+  padding: 20px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Barra inferior */
+.bottom-bar {
+  background-color: #284294;
+  color: #fff;
+  text-align: center;
+  padding: 12px;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Área principal */
+.form-wrapper {
+  max-width: 700px;
+  margin: 40px auto 80px auto;
+  padding: 30px;
+  background-color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Títulos */
+h2, h3 {
+  color: #284294;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+/* Labels e inputs */
+label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 600;
+  color: #284294;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border: 2px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.3s;
+}
+
+input:focus, textarea:focus {
+  border-color: #284294;
+  outline: none;
+}
+
+/* Botões */
+button {
+  background-color: #284294;
+  color: #fff;
+  border: none;
+  padding: 12px 20px;
+  margin-top: 20px;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+button:hover {
+  background-color: #1f326d;
+  transform: scale(1.05);
+}
+
+/* Cards de eventos */
+.evento-card {
+  background-color: #fff;
+  border-left: 6px solid #284294;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  transition: transform 0.2s;
+}
+
+.evento-card:hover {
+  transform: translateY(-3px);
+}
+
+.evento-card h3 {
+  margin-top: 0;
+  color: #284294;
+  font-weight: 700;
+}
+
+.evento-card p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+/* Mensagem */
+#msg {
+  margin-top: 15px;
+  text-align: center;
+  font-weight: 700;
+  color: #d32f2f;
+}
+</style>
+
+</head>
+
+<body>
+
+  <!-- Topo -->
+  <header class="top-bar">PlaySquare</header>
+
+  <!-- Conteúdo principal -->
+  <div class="form-wrapper">
+    <h2>Eventos Disponíveis</h2>
+    <div id="eventos-list">
+      <!-- Lista de eventos carregada via JS -->
+    </div>
+
+    <hr>
+
+    <h3>Criar novo evento</h3>
+    <form id="formEvento">
+  <label>Título:</label>
+  <input type="text" name="titulo" required><br>
+
+  <label>Descrição:</label>
+  <textarea name="descricao" rows="3" required></textarea><br>
+
+  <label>Local:</label>
+  <input type="text" name="local" required><br>
+
+  <label>Cidade:</label>
+  <input type="text" name="cidade" required><br>
+
+  <label>Data do evento:</label>
+  <input type="datetime-local" name="data_evento" required><br>
+
+  <label>Prêmio:</label>
+  <input type="text" name="premio"><br>
+
+  <label>Observações:</label>
+  <textarea name="observacoes" rows="3"></textarea><br>
+
+  <label>Vagas:</label>
+  <input type="number" name="vagas" min="0"><br>
+
+  <!-- Criador fixo (exemplo) -->
+  <input type="hidden" name="criador_id" value="1" />
+
+  <button type="submit"> <a href="http://localhost:3000/eventosDisponiveis">Criar Evento</a></button>
+
+</form>
+
+
+    <p id="msg" style="font-weight:600;"></p>
+  </div>
+
+  <!-- Rodapé -->
+  <footer class="bottom-bar">PlaySquare</footer>
+
+  <!-- Script -->
+  <script>
+    // Carregar eventos
+    async function carregarEventos() {
+      const res = await fetch('/eventos');
+      const eventos = await res.json();
+      const container = document.getElementById('eventos-list');
+      container.innerHTML = '';
+
+      if (eventos.length === 0) {
+        container.innerHTML = '<p>Nenhum evento disponível.</p>';
+        return;
+      }
+
+      eventos.forEach(ev => {
+        const card = document.createElement('div');
+        card.className = 'evento-card';
+        card.innerHTML = `
+          <h3>${ev.titulo}</h3>
+          <p><strong>Local:</strong> ${ev.local} - ${ev.cidade}</p>
+          <p><strong>Data:</strong> ${new Date(ev.data_evento).toLocaleString()}</p>
+          <button onclick="inscrever(${ev.id})">Inscrever-se</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Criar evento
+    document.getElementById('formEvento').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+
+      const res = await fetch('/eventos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      const msg = document.getElementById('msg');
+      if (res.ok) {
+        // Redireciona para a página que lista os eventos cadastrados
+        window.location.href = '/eventosDisponiveis.html';
+      } else {
+        msg.textContent = 'Erro ao criar evento.';
+      }
+    });
+
+    // Inscrição
+    async function inscrever(evento_id) {
+      const usuario_id = 1; // Exemplo: ID fixo do usuário logado
+      const res = await fetch('/inscricoes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario_id, evento_id })
+      });
+
+      if (res.ok) {
+        alert('Inscrição realizada com sucesso!');
+      } else {
+        alert('Erro ao inscrever.');
+      }
+    }
+
+    // Inicializar
+    carregarEventos();
+  </script>
+</body>
+</html>
